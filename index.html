@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b1110" />
+  <title>Última Aula | RPG Colegial Zumbi</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="hero">
+    <div class="hero__overlay"></div>
+    <nav class="topbar">
+      <div>
+        <p class="eyebrow">RPG de mesa • apocalipse zumbi colegial</p>
+        <h1>Última Aula</h1>
+      </div>
+      <button id="quickSave" class="btn btn--primary">Salvar agora</button>
+    </nav>
+    <section class="hero__content">
+      <div>
+        <span class="pill">Sistema original</span>
+        <span class="pill">Mobile first</span>
+        <span class="pill">250 itens</span>
+      </div>
+      <h2>Quando o sinal toca, a escola vira zona de sobrevivência.</h2>
+      <p>Crie personagens, escolha perícias, role dados animados, controle inventário, gere loot, eventos, infectados e missões para jogar com seus amigos pelo celular.</p>
+    </section>
+  </header>
+
+  <main class="app-shell">
+    <aside class="sidebar" aria-label="Menu principal">
+      <button class="nav-btn active" data-tab="painel">Painel</button>
+      <button class="nav-btn" data-tab="personagem">Personagem</button>
+      <button class="nav-btn" data-tab="dados">Dados</button>
+      <button class="nav-btn" data-tab="inventario">Inventário</button>
+      <button class="nav-btn" data-tab="catalogo">Catálogo</button>
+      <button class="nav-btn" data-tab="mestre">Mestre</button>
+      <button class="nav-btn" data-tab="regras">Regras</button>
+      <button class="nav-btn" data-tab="backup">Backup</button>
+    </aside>
+
+    <section class="content">
+      <section id="painel" class="tab active">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Visão geral</p>
+            <h2>Grupo de sobreviventes</h2>
+          </div>
+          <button id="newCharacterTop" class="btn">+ Novo personagem</button>
+        </div>
+        <div class="dashboard-grid">
+          <article class="card card--danger">
+            <h3>Relógio do caos</h3>
+            <div class="clock-row"><span>Horda</span><meter id="hordeMeter" min="0" max="6" value="1"></meter><strong id="hordeValue">1/6</strong></div>
+            <div class="clock-row"><span>Energia</span><meter id="powerMeter" min="0" max="6" value="5"></meter><strong id="powerValue">5/6</strong></div>
+            <div class="clock-actions">
+              <button class="btn btn--small" data-clock="horde" data-change="1">+ Horda</button>
+              <button class="btn btn--small" data-clock="horde" data-change="-1">- Horda</button>
+              <button class="btn btn--small" data-clock="power" data-change="-1">- Energia</button>
+              <button class="btn btn--small" data-clock="power" data-change="1">+ Energia</button>
+            </div>
+          </article>
+          <article class="card">
+            <h3>Personagem ativo</h3>
+            <div id="activeSummary" class="active-summary"></div>
+          </article>
+          <article class="card">
+            <h3>Resumo do sistema</h3>
+            <p><strong>Teste padrão:</strong> d20 + atributo + perícia contra uma ND.</p>
+            <p><strong>Tom:</strong> tensão, amizade, escola trancada, decisões rápidas e infectados inteligentes o suficiente para assustar.</p>
+          </article>
+        </div>
+        <div id="roster" class="roster"></div>
+      </section>
+
+      <section id="personagem" class="tab">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Criação e ficha</p>
+            <h2>Personagem</h2>
+          </div>
+          <div class="inline-actions">
+            <button id="saveCharacter" type="button" class="btn btn--primary">Salvar personagem</button>
+            <button id="newCharacter" type="button" class="btn">Novo</button>
+            <button id="deleteCharacter" class="btn btn--danger">Excluir</button>
+          </div>
+        </div>
+        <form id="characterForm" class="form-grid">
+          <label>Nome<input name="name" placeholder="Ex: Guilherme" /></label>
+          <label>Idade<input name="age" type="number" min="8" max="80" placeholder="14" /></label>
+          <label>Turma / grupo<input name="classroom" placeholder="9º ano, grêmio, time..." /></label>
+          <label>Arquétipo
+            <select name="archetype" id="archetypeSelect"></select>
+          </label>
+          <label class="span-2">Conceito<textarea name="concept" rows="3" placeholder="Quem ele era antes do surto?"></textarea></label>
+          <label>Objetivo<input name="goal" placeholder="Salvar alguém, fugir, descobrir a causa..." /></label>
+          <label>Medo<input name="fear" placeholder="Ser mordido, ficar sozinho, falhar..." /></label>
+        </form>
+
+        <div class="builder-grid">
+          <article class="card">
+            <h3>Atributos</h3>
+            <div id="statsGrid" class="stats-grid"></div>
+          </article>
+          <article class="card">
+            <h3>Status</h3>
+            <div id="statusGrid" class="stats-grid"></div>
+          </article>
+        </div>
+
+        <article class="card">
+          <div class="section-head compact">
+            <div>
+              <h3>Perícias</h3>
+              <p>Cada rank vale +1 no teste. Rank 0 = não treinado.</p>
+            </div>
+            <button id="applyArchetype" class="btn btn--small">Aplicar bônus do arquétipo</button>
+          </div>
+          <div id="skillsGrid" class="skills-grid"></div>
+        </article>
+      </section>
+
+      <section id="dados" class="tab">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Rolador animado</p>
+            <h2>Dados</h2>
+          </div>
+        </div>
+        <div class="dice-layout">
+          <article class="card dice-card">
+            <div id="dieFace" class="die-face">20</div>
+            <div class="dice-controls">
+              <label>Quantidade<input id="diceQty" type="number" min="1" max="10" value="1" /></label>
+              <label>Dado<select id="diceSides"><option>4</option><option>6</option><option>8</option><option>10</option><option>12</option><option selected>20</option><option>100</option></select></label>
+              <label>Atributo<select id="rollStat"></select></label>
+              <label>Perícia<select id="rollSkill"></select></label>
+              <label>Modificador<input id="rollMod" type="number" value="0" /></label>
+              <label>ND<select id="rollDC"><option value="8">8 Fácil</option><option value="12" selected>12 Normal</option><option value="16">16 Difícil</option><option value="20">20 Insano</option><option value="24">24 Quase impossível</option></select></label>
+            </div>
+            <button id="rollButton" class="btn btn--primary btn--big">Rolar dado</button>
+            <div id="rollResult" class="roll-result">Escolha o teste e role.</div>
+          </article>
+          <article class="card">
+            <h3>Histórico</h3>
+            <div id="rollLog" class="log"></div>
+          </article>
+        </div>
+      </section>
+
+      <section id="inventario" class="tab">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Sobrevivência</p>
+            <h2>Inventário do personagem ativo</h2>
+          </div>
+        </div>
+        <div id="inventoryList" class="inventory-list"></div>
+      </section>
+
+      <section id="catalogo" class="tab">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">250 itens jogáveis</p>
+            <h2>Catálogo de loot</h2>
+          </div>
+          <div class="catalog-count"><strong id="itemCount">250</strong> itens</div>
+        </div>
+        <div class="catalog-tools">
+          <input id="itemSearch" placeholder="Buscar item, categoria, efeito..." />
+          <select id="categoryFilter"><option value="all">Todas as categorias</option></select>
+        </div>
+        <div id="catalogGrid" class="catalog-grid"></div>
+      </section>
+
+      <section id="mestre" class="tab">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Ferramentas do narrador</p>
+            <h2>Mestre</h2>
+          </div>
+        </div>
+        <div class="master-grid">
+          <article class="card"><h3>Evento aleatório</h3><button class="btn btn--primary" data-gen="event">Gerar</button><div id="eventBox" class="generator-box"></div></article>
+          <article class="card"><h3>Loot aleatório</h3><button class="btn btn--primary" data-gen="loot">Gerar</button><div id="lootBox" class="generator-box"></div></article>
+          <article class="card"><h3>Infectado</h3><button class="btn btn--primary" data-gen="enemy">Gerar</button><div id="enemyBox" class="generator-box"></div></article>
+          <article class="card"><h3>Local da escola</h3><button class="btn btn--primary" data-gen="location">Gerar</button><div id="locationBox" class="generator-box"></div></article>
+          <article class="card span-2"><h3>Missão rápida</h3><button class="btn btn--primary" data-gen="mission">Gerar</button><div id="missionBox" class="generator-box"></div></article>
+        </div>
+      </section>
+
+      <section id="regras" class="tab">
+        <div class="section-head"><div><p class="eyebrow">Sistema rápido</p><h2>Regras essenciais</h2></div></div>
+        <article class="rules card">
+          <h3>1. Testes</h3>
+          <p>Role <strong>1d20 + atributo + rank da perícia</strong>. Se igualar ou passar a ND, consegue. ND 8 é fácil, 12 normal, 16 difícil, 20 insano e 24 quase impossível.</p>
+          <h3>2. Combate</h3>
+          <p>Cada turno tem movimento, ação e fala curta. Ataque corpo a corpo usa <strong>Corpo ou Reflexo</strong>. Ataque à distância usa <strong>Reflexo</strong>. Dano comum: 1d4 fraco, 1d6 normal, 1d8 forte, 1d10 pesado.</p>
+          <h3>3. Mordida e contaminação</h3>
+          <p>Quando um infectado acerta crítico ou agarra por 2 rodadas, o alvo faz Constituição ND 16. Falhou: +1 Contaminação. Com 3 Contaminações, a transformação começa e vira missão urgente.</p>
+          <h3>4. Stress</h3>
+          <p>Stress alto atrapalha decisões. Com Stress 5+, o personagem sofre -1 em Mente e Sangue-frio. Com Stress 8+, precisa rolar Sangue-frio ND 12 para não travar em cenas de terror.</p>
+          <h3>5. Relógio da horda</h3>
+          <p>Barulho, brigas, alarmes e tiros aumentam a Horda. Quando chega em 6/6, uma invasão acontece no local atual.</p>
+          <h3>6. Morte não precisa ser o fim</h3>
+          <p>Se um personagem cair a 0 PV, ele fica incapacitado. Se o grupo resgatar em até 3 rodadas, sobrevive com ferimento grave. Se for abandonado perto da horda, o mestre decide a consequência.</p>
+        </article>
+      </section>
+
+      <section id="backup" class="tab">
+        <div class="section-head"><div><p class="eyebrow">Salvar campanha</p><h2>Backup</h2></div></div>
+        <div class="backup-grid">
+          <article class="card"><h3>Exportar</h3><p>Baixe um arquivo JSON com seus personagens, inventários e relógios.</p><button id="exportButton" class="btn btn--primary">Exportar campanha</button></article>
+          <article class="card"><h3>Importar</h3><p>Carregue um backup antigo.</p><input id="importFile" type="file" accept="application/json" /></article>
+          <article class="card span-2"><h3>Reset total</h3><p>Apaga apenas os dados salvos deste site no navegador.</p><button id="resetAll" class="btn btn--danger">Apagar tudo</button></article>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <footer class="footer">Feito para RPG de mesa original de apocalipse zumbi colegial. Funciona offline depois de abrir no navegador.</footer>
+  <script src="app.js"></script>
+</body>
+</html>
