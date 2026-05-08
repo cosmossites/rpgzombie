@@ -87,6 +87,17 @@
           </div>
         </div>
         <form id="characterForm" class="form-grid">
+          <div class="photo-field span-2">
+            <div id="characterPhotoPreview" class="character-photo character-photo--large" aria-label="Foto do personagem"><span>?</span></div>
+            <div class="photo-field__body">
+              <strong>Foto do personagem</strong>
+              <div class="inline-actions">
+                <label for="characterPhotoInput" class="btn btn--small photo-upload">Escolher foto</label>
+                <button id="removeCharacterPhoto" type="button" class="btn btn--small btn--danger">Remover foto</button>
+              </div>
+              <input id="characterPhotoInput" class="photo-input" name="photoUpload" type="file" accept="image/*" />
+            </div>
+          </div>
           <label>Nome<input name="name" placeholder="Ex: Guilherme" /></label>
           <label>Idade<input name="age" type="number" min="8" max="80" placeholder="14" /></label>
           <label>Turma / grupo<input name="classroom" placeholder="9º ano, grêmio, time..." /></label>

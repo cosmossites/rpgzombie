@@ -3256,6 +3256,7 @@ const ITEM_CATALOG = [
 const ARCHETYPES = [
   {name:'Atleta do colégio', bonus:{Corpo:1, Reflexo:1}, skills:['Atletismo','Parkour','Briga']},
   {name:'Nerd da tecnologia', bonus:{Mente:2}, skills:['Tecnologia','Investigação','Ciências']},
+  {name:'Químico do laboratório', bonus:{Mente:1, Sanguefrio:1}, skills:['Ciências','Medicina','Tecnologia']},
   {name:'Representante de turma', bonus:{Social:2}, skills:['Liderança','Persuasão','Psicologia']},
   {name:'Aluno quieto observador', bonus:{Sanguefrio:1, Mente:1}, skills:['Percepção','Furtividade','Investigação']},
   {name:'Bagunceiro sobrevivente', bonus:{Reflexo:1, Social:1}, skills:['Improviso','Mentira','Arrombamento']},
@@ -3336,13 +3337,40 @@ function blankCharacter(){
   const stats = Object.fromEntries(STATS.map(s=>[s,1]));
   const status = {PV:12,Energia:6,Fome:0,Sede:0,Stress:0,Contaminação:0};
   const skills = Object.fromEntries(SKILLS.map(s=>[s,0]));
-  return {id:uid(), name:'Novo sobrevivente', age:'', classroom:'', archetype:ARCHETYPES[0].name, concept:'', goal:'', fear:'', stats, status, skills, inventory:[]};
+  return {id:uid(), name:'Novo sobrevivente', age:'', classroom:'', archetype:ARCHETYPES[0].name, concept:'', goal:'', fear:'', photo:'', stats, status, skills, inventory:[]};
+}
+function normalizeCharacter(saved={}){
+  saved = saved && typeof saved === 'object' ? saved : {};
+  const base = blankCharacter();
+  const c = {...base, ...saved};
+  c.id = saved.id || base.id;
+  c.stats = {...base.stats, ...(saved.stats || {})};
+  c.status = {...base.status, ...(saved.status || {})};
+  c.skills = {...base.skills, ...(saved.skills || {})};
+  c.inventory = Array.isArray(saved.inventory) ? saved.inventory : [];
+  c.photo = typeof saved.photo === 'string' ? saved.photo : '';
+  return c;
+}
+function normalizeState(saved){
+  const base = defaultState();
+  const next = {...base, ...(saved && typeof saved === 'object' ? saved : {})};
+  next.clocks = {...base.clocks, ...(saved?.clocks || {})};
+  next.rolls = Array.isArray(saved?.rolls) ? saved.rolls : [];
+  next.characters = Array.isArray(saved?.characters) ? saved.characters.map(normalizeCharacter) : [];
+  if(!next.characters.some(c=>c.id===next.activeId)) next.activeId = next.characters[0]?.id || null;
+  return next;
 }
 function loadState(){
-  try{ const raw = localStorage.getItem('ultimaAulaRpgState'); return raw ? JSON.parse(raw) : defaultState(); }
-  catch(e){ return defaultState(); }
+  try{ const raw = localStorage.getItem('ultimaAulaRpgState'); return normalizeState(raw ? JSON.parse(raw) : defaultState()); }
+  catch(e){ return normalizeState(defaultState()); }
 }
-function saveState(show=true, rerender=true){ localStorage.setItem('ultimaAulaRpgState', JSON.stringify(state)); if(show) toast('Campanha salva.'); if(rerender) renderAll(); }
+function saveState(show=true, rerender=true){
+  try{ localStorage.setItem('ultimaAulaRpgState', JSON.stringify(state)); }
+  catch(e){ alert('Não foi possível salvar. Tente remover uma foto muito pesada ou exportar um backup.'); return false; }
+  if(show) toast('Campanha salva.');
+  if(rerender) renderAll();
+  return true;
+}
 function activeChar(){ return state.characters.find(c=>c.id===state.activeId) || null; }
 function ensureCharacter(){ if(!state.characters.length){ const c=blankCharacter(); state.characters.push(c); state.activeId=c.id; saveState(false); } }
 
@@ -3351,6 +3379,16 @@ function qsa(sel){ return [...document.querySelectorAll(sel)]; }
 function escapeHtml(text=''){ return String(text).replace(/[&<>'"]/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#039;','"':'&quot;' }[m])); }
 function clamp(n,min,max){ return Math.max(min,Math.min(max,Number(n)||0)); }
 function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function safeImageSrc(src=''){ return /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(src) ? src : ''; }
+function characterInitials(name=''){
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean).slice(0,2);
+  return (parts.map(p=>p[0]).join('') || '?').toUpperCase();
+}
+function characterPhotoMarkup(c){
+  const photo = safeImageSrc(c?.photo);
+  if(photo) return `<img src="${escapeHtml(photo)}" alt="Foto de ${escapeHtml(c.name || 'personagem')}">`;
+  return `<span>${escapeHtml(characterInitials(c?.name))}</span>`;
+}
 function toast(msg){
   const old = qs('.toast'); if(old) old.remove();
   const el=document.createElement('div'); el.className='toast'; el.textContent=msg; document.body.appendChild(el);
@@ -3369,6 +3407,8 @@ function setupStaticControls(){
   qs('#newCharacter').addEventListener('click',createCharacter);
   qs('#saveCharacter').addEventListener('click',saveActiveCharacter);
   qs('#deleteCharacter').addEventListener('click',deleteActiveCharacter);
+  qs('#characterPhotoInput').addEventListener('change',handleCharacterPhotoUpload);
+  qs('#removeCharacterPhoto').addEventListener('click',removeCharacterPhoto);
   qs('#applyArchetype').addEventListener('click',applyArchetypeBonus);
   qs('#rollButton').addEventListener('click',rollDice);
   qs('#itemSearch').addEventListener('input',renderCatalog);
@@ -3396,6 +3436,46 @@ function deleteActiveCharacter(){
   state.characters=state.characters.filter(x=>x.id!==c.id); state.activeId=state.characters[0]?.id || null; ensureCharacter(); saveState(false);
 }
 function switchTab(id){ qsa('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.tab===id)); qsa('.tab').forEach(t=>t.classList.toggle('active',t.id===id)); }
+function resizeCharacterPhoto(src){
+  return new Promise((resolve,reject)=>{
+    const img = new Image();
+    img.onload = ()=>{
+      const max = 640;
+      const scale = Math.min(1, max / img.width, max / img.height);
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#091411';
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.drawImage(img,0,0,canvas.width,canvas.height);
+      resolve(canvas.toDataURL('image/jpeg',0.82));
+    };
+    img.onerror = reject;
+    img.src = src;
+  });
+}
+function handleCharacterPhotoUpload(ev){
+  const c=activeChar(); const file=ev.target.files?.[0]; if(!c || !file) return;
+  if(!file.type.startsWith('image/')){ alert('Escolha um arquivo de imagem.'); ev.target.value=''; return; }
+  const reader = new FileReader();
+  reader.onload = async ()=>{
+    try{
+      const previous = c.photo;
+      c.photo = await resizeCharacterPhoto(reader.result);
+      ev.target.value='';
+      if(!saveState(false)){ c.photo = previous; renderCharacterPhoto(c); return; }
+      toast('Foto do personagem salva.');
+    } catch(e){ alert('Não foi possível carregar essa imagem.'); }
+  };
+  reader.readAsDataURL(file);
+}
+function removeCharacterPhoto(){
+  const c=activeChar(); if(!c) return;
+  c.photo = '';
+  saveState(false);
+  toast('Foto removida.');
+}
 
 function renderAll(){ ensureCharacter(); renderClocks(); renderRoster(); renderActiveSummary(); renderForm(); renderStats(); renderStatus(); renderSkills(); renderCatalog(); renderInventory(); renderRollLog(); }
 function renderClocks(){
@@ -3410,7 +3490,10 @@ function rosterStatusControl(c,status){
 function renderRoster(){
   qs('#roster').innerHTML = state.characters.map(c=>`
     <article class="survivor-card ${c.id===state.activeId?'active':''}">
-      <h3>${escapeHtml(c.name)}</h3><p>${escapeHtml(c.archetype || 'Sem arquétipo')} • ${escapeHtml(c.classroom || 'sem turma')}</p>
+      <div class="survivor-head">
+        <div class="character-photo character-photo--small">${characterPhotoMarkup(c)}</div>
+        <div><h3>${escapeHtml(c.name)}</h3><p>${escapeHtml(c.archetype || 'Sem arquétipo')} • ${escapeHtml(c.classroom || 'sem turma')}</p></div>
+      </div>
       <div class="mini-bars">
         <div><span>PV</span><meter min="0" max="20" value="${c.status.PV}"></meter><strong>${c.status.PV}</strong></div>
         <div><span>Stress</span><meter min="0" max="10" value="${c.status.Stress}"></meter><strong>${c.status.Stress}</strong></div>
@@ -3427,15 +3510,23 @@ window.adjustRosterStatus = (id,status,delta) => { const c=state.characters.find
 window.setRosterStatus = (id,status,value) => { const c=state.characters.find(x=>x.id===id); if(!c) return; c.status[status]=clamp(value,0,statusMax(status)); saveState(false); };
 function renderActiveSummary(){
   const c=activeChar(); if(!c){ qs('#activeSummary').innerHTML='<p class="empty">Nenhum personagem.</p>'; return; }
-  qs('#activeSummary').innerHTML = `<strong>${escapeHtml(c.name)}</strong><span>${escapeHtml(c.archetype)}</span><span>PV ${c.status.PV} • Stress ${c.status.Stress} • Contaminação ${c.status.Contaminação}</span><span>${c.inventory.length} tipos de item no inventário</span>`;
+  qs('#activeSummary').innerHTML = `<div class="active-summary__head"><div class="character-photo">${characterPhotoMarkup(c)}</div><div><strong>${escapeHtml(c.name)}</strong><span>${escapeHtml(c.archetype)}</span></div></div><span>PV ${c.status.PV} • Stress ${c.status.Stress} • Contaminação ${c.status.Contaminação}</span><span>${c.inventory.length} tipos de item no inventário</span>`;
+}
+function renderCharacterPhoto(c=activeChar()){
+  const preview = qs('#characterPhotoPreview');
+  if(preview) preview.innerHTML = characterPhotoMarkup(c || {});
+  const removeButton = qs('#removeCharacterPhoto');
+  if(removeButton) removeButton.disabled = !safeImageSrc(c?.photo);
 }
 function renderForm(){
   const c=activeChar(); if(!c) return;
   const f=qs('#characterForm'); ['name','age','classroom','archetype','concept','goal','fear'].forEach(k=>{ if(f.elements[k]) f.elements[k].value = c[k] ?? ''; });
+  renderCharacterPhoto(c);
 }
 function updateCharacterFromForm(){
   const c=activeChar(); if(!c) return; const f=qs('#characterForm');
   ['name','age','classroom','archetype','concept','goal','fear'].forEach(k=> c[k]=f.elements[k]?.value || '');
+  renderCharacterPhoto(c);
   saveState(false,false);
 }
 function renderStats(){
@@ -3519,7 +3610,7 @@ function exportData(){
 }
 function importData(ev){
   const file=ev.target.files[0]; if(!file) return; const reader=new FileReader();
-  reader.onload=()=>{ try{ state=JSON.parse(reader.result); saveState(false); toast('Backup importado.'); } catch(e){ alert('Arquivo inválido.'); } };
+  reader.onload=()=>{ try{ state=normalizeState(JSON.parse(reader.result)); saveState(false); toast('Backup importado.'); } catch(e){ alert('Arquivo inválido.'); } };
   reader.readAsText(file);
 }
 

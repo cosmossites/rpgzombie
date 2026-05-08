@@ -54,4 +54,6 @@ Contaminação chega a 3 pontos e vira missão urgente para o grupo.
 
 - Agora dá para alterar PV, Stress e Contaminação diretamente no Painel usando botões +/-.
 - Adicionado botão **Salvar personagem** na aba Personagem.
+- Adicionado upload de foto na ficha do personagem, salvo junto no navegador.
+- Adicionado o arquétipo **Químico do laboratório**.
 - Catálogo expandido de 150 para 250 itens.
